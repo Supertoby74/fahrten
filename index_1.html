@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>B-Jugend Fahrten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: Vereinsheim-Aushang, nur schneller: direkt, freundlich, ohne Schnickschnack
+   IDEA: die Sitzreihe im Mannschaftsbus – jeder Platz ein Sitz, auf dem der Name des Spielers steht, dessen Eltern ihn anbieten
+   PICTURE: Sitzreihe des nächsten Spiels, groß, mit Spielernamen auf den Sitzen
+   COLOUR and TYPE: Vereinsfarben Schwarz + Gelb, Rot für fehlende Plätze, Grün für „Fahrt gesichert“; Barlow Condensed + Barlow
+   LAYOUT: schwarzes Kopfband mit nächstem Spiel, darunter eine ruhige Spalte mit weiteren Spielen */
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f3f1,#0d0d0d);--card:light-dark(#ffffff,#1a1a1a);--ink:light-dark(#151515,#f2f2f0);
+--mute:light-dark(#5f5f5a,#a5a5a0);--line:light-dark(#e2e2dc,#2d2d2d);--y:#ffd400;--yk:#151515;
+--seat:light-dark(#e7e7e1,#2a2a2a);--red:light-dark(#c8261d,#ff6b5e);--green:light-dark(#18804a,#4fd18b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,select,input{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+header{background:#111;color:#f4f4f0;padding:18px 0 28px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.badge{width:60px;height:60px;flex:none;display:block}
+.club{flex:1}.club b{display:block;font:700 20px/1.1 "Barlow Condensed",sans-serif;color:var(--y)}.club span{font-size:14px;color:#bdbdb6}
+/* Auswahl "Elternteil von" – gemeinsame Teile */
+.pkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+.pk{min-height:50px;background:#262626;color:#fff;border:1.5px solid #3a3a3a;border-radius:12px;font:700 19px/1.1 "Barlow Condensed",sans-serif;padding:0 8px}
+.pk:hover{border-color:var(--y)}.pk.on{background:var(--y);color:#151515;border-color:var(--y)}
+.picker{position:fixed;inset:0;z-index:20;display:flex;background:rgba(0,0,0,.65)}
+.picker[hidden]{display:none}
+.pbox h2{color:#fff;font-size:34px;margin:0 0 6px}.pbox p{color:#bdbdb6;margin:0 0 18px}
+.pbox .phead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pbox .pclose{background:#262626;color:#fff;width:44px;padding:0;font-size:22px;flex:none}
+/* Profil-Kreis oben rechts + Auswahlblatt von unten */
+.avatar{display:flex;align-items:center;gap:10px;background:transparent;color:#eee;padding:0 2px;min-height:56px;text-align:left}
+.av{width:50px;height:50px;border-radius:50%;background:var(--y);color:#151515;display:grid;place-items:center;font:800 26px "Barlow Condensed",sans-serif;box-shadow:0 0 0 3px #111,0 0 0 5px var(--y);flex:none}
+.avatar.empty .av{background:#262626;color:var(--y);animation:pulse 1.8s infinite}
+.avl{font-size:13px;color:#bdbdb6;line-height:1.2}.avl b{display:block;color:#fff;font:700 19px "Barlow Condensed",sans-serif}
+@keyframes pulse{0%{box-shadow:0 0 0 3px #111,0 0 0 5px var(--y)}70%{box-shadow:0 0 0 3px #111,0 0 0 16px rgba(255,212,0,0)}100%{box-shadow:0 0 0 3px #111,0 0 0 5px rgba(255,212,0,0)}}
+.hello{font:700 20px "Barlow Condensed",sans-serif;color:#fff;margin:0 0 10px}.hello b{color:var(--y)}
+.picker.sheet{align-items:flex-end}
+.picker.sheet .pbox{background:#171717;width:100%;max-width:760px;margin:0 auto;border-radius:22px 22px 0 0;padding:10px 16px 26px;max-height:88vh;overflow:auto;animation:up .25s ease-out;border-top:4px solid var(--y)}
+.picker.sheet .grab{width:44px;height:5px;border-radius:3px;background:#444;margin:0 auto 14px}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.needpick{width:100%;justify-content:center}
+.lbl{font-size:13px;color:#bdbdb6;display:block;margin-bottom:2px}
+.next{margin-top:22px}
+.kicker{font-size:14px;color:var(--y);font-weight:600}
+.next h1{font-size:clamp(32px,7vw,48px);color:#fff;margin:4px 0 6px}
+.meta{color:#cfcfc8;font-size:16px}.meta b{color:#fff}
+/* Platz-Balken: ein Abschnitt pro Familie, Breite = angebotene Plätze */
+.sbar{display:flex;gap:3px;height:34px;margin:12px 0 2px}
+.sbar i{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;column-gap:3px;text-align:center;padding:2px 3px;
+ font:700 17px/1 "Barlow Condensed",sans-serif;font-style:normal;background:var(--y);color:var(--yk);border-radius:7px;overflow:hidden;min-width:0;transition:flex-grow .3s}
+.sbar i.alt{background:#e6bf00}
+.sbar i.me{box-shadow:0 0 0 2px #fff inset}
+.sbar i.open{background:repeating-linear-gradient(135deg,#262626 0 6px,#2f2f2f 6px 12px);color:#bbb;border:1px dashed #555}
+.sbar i{cursor:pointer;outline:none}
+.sbar i:hover,.sbar i:focus-visible,.sbar i.tipped{filter:brightness(1.08);transform:translateY(-1px)}
+.sbar i.open:hover,.sbar i.open.tipped{filter:brightness(1.3)}
+.tip{position:fixed;z-index:10;left:0;top:0;pointer-events:none;opacity:0;transform:translateY(6px) scale(.96);transform-origin:var(--ax,50%) 100%;
+ transition:opacity .15s,transform .15s;background:#fff;color:#151515;border-radius:12px;padding:9px 13px 10px;min-width:120px;max-width:240px;
+ box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.06);border-top:4px solid var(--y)}
+.tip.show{opacity:1;transform:none}
+.tip::after{content:"";position:absolute;left:var(--ax,50%);bottom:-7px;width:14px;height:14px;margin-left:-7px;background:#fff;transform:rotate(45deg);border-radius:0 0 3px 0}
+.tip .tn{display:flex;align-items:center;gap:6px;font:700 20px/1.1 "Barlow Condensed",sans-serif}
+.tip .you{font:700 11px/1 Barlow,sans-serif;background:#151515;color:var(--y);border-radius:99px;padding:3px 7px}
+.tip .ts{display:flex;align-items:center;gap:8px;margin-top:5px;font-size:14px;color:#55554f;white-space:nowrap}
+.tip .td{display:flex;gap:3px;flex-wrap:wrap}
+.tip .td b{width:10px;height:10px;border-radius:3px;background:var(--y);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.tip.open{border-top-color:var(--red)}.tip.open .tn{color:#c8261d}.tip.open .td b{background:transparent;box-shadow:inset 0 0 0 1.5px #c8261d}
+.scale{display:flex;justify-content:space-between;font-size:12px;color:#8c8c86}
+.status{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:16px}
+.status .num{font-size:clamp(34px,7vw,44px);color:var(--y)}
+.status .of{font-size:18px;color:#cfcfc8}
+.pill{font-weight:700;font-size:15px;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.miss{background:#5a1612;color:#ffb4ad}.ok{background:#11432a;color:#8ff0b9}
+.dark-act{margin-top:14px;background:#1e1e1e;border:1px solid #333;border-radius:14px;padding:14px}
+main{padding:24px 0 40px}
+h2{font-size:28px;margin:8px 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.card h3{font-size:24px}
+.sub{color:var(--mute);font-size:15px}
+:is(.card,.gm) .line2{margin-top:12px}
+:is(.card,.gm) .sbar{height:30px;margin-top:8px}
+:is(.card,.gm) .sbar i{font-size:16px;border-radius:6px}
+:is(.card,.gm) .sbar i.alt{background:#f0c800}
+:is(.card,.gm) .sbar i.me{box-shadow:0 0 0 2px var(--ink) inset}
+:is(.card,.gm) .sbar i.open{background:repeating-linear-gradient(135deg,var(--card) 0 6px,var(--seat) 6px 12px);color:var(--mute);border:1px dashed light-dark(#b9b9b2,#555)}
+:is(.card,.gm) .scale{color:var(--mute)}
+.line2{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:15px}
+.ok-mark::before{content:"✓";margin-right:4px}
+.t-miss{color:var(--red);font-weight:700}.t-ok{color:var(--green);font-weight:700}
+.drivers{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chip{background:var(--seat);border-radius:99px;padding:3px 10px;font-size:14px;white-space:nowrap}
+.chip b{font-weight:700}
+header .chip{background:#262626;color:#eee}
+.act{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.step{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+header .step{border-color:#3a3a3a;background:#262626;color:#fff}
+.step button{background:transparent;color:inherit;width:44px;padding:0;font-size:22px;border-radius:0}
+.step output{min-width:40px;text-align:center;font:700 22px "Barlow Condensed",sans-serif}
+.go{background:var(--y);color:var(--yk)}
+.ghost{background:transparent;color:inherit;border:1px solid var(--line)}
+header .ghost{border-color:#444}
+.hint{font-size:14px;color:var(--mute);margin:6px 0 0}
+header .hint{color:#aaa}
+.mine{font-weight:600}
+.pick{color:#eee;margin:0}
+details{margin-top:24px}
+summary{cursor:pointer;font:700 22px "Barlow Condensed",sans-serif;padding:8px 0;min-height:44px}
+.past .gm{opacity:.65}
+.admin{position:fixed;inset:0;z-index:25;background:var(--bg);overflow:auto}
+.adm-top{background:#111;color:#fff;position:sticky;top:0;z-index:1}
+.adm-top .wrap{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap}
+.adm-top h2{color:var(--y);margin:0;font-size:26px;flex:1}
+.adm-back{color:#eee;text-decoration:none;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.adm-back:hover{color:var(--y)}
+.adm-out{color:#eee;border-color:#444}
+.adm-body{padding-top:20px;padding-bottom:40px}
+.adm-h{font-size:22px;margin:18px 0 8px}
+.vlink{background:transparent;color:var(--y);border:1.5px dashed rgba(255,212,0,.55);width:100%;justify-content:center;display:inline-flex;align-items:center;gap:8px}
+.vlink svg,.vhint svg,.adminlink svg{width:14px;height:14px;flex:none}
+.vhint{display:flex;gap:14px;align-items:center;background:#151515;color:#fff;border-radius:16px;padding:12px;margin:0 0 18px;border:2px solid var(--y)}
+.vhint{margin:4px 0 16px}
+.vhint img{width:56px;height:100px;object-fit:cover;border-radius:10px;flex:none}
+.vhint .vt{display:flex;flex-direction:column;gap:2px}.vhint b{font:700 22px "Barlow Condensed",sans-serif;color:var(--y)}.vhint span{font-size:14px;color:#ddd}
+.vhint .act{margin-top:8px}.vhint .ghost{color:#eee;border-color:#444}.vhint .go{display:inline-flex;align-items:center;gap:8px}
+.vmodal{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.88);display:flex;align-items:center;justify-content:center;padding:12px}
+.vmodal[hidden]{display:none}
+.vbox{position:relative;display:flex;flex-direction:column;gap:8px;width:min(100%,calc((100dvh - 90px) * 9 / 16));max-width:460px}
+.vtop{display:flex;justify-content:space-between;align-items:center;color:#fff}.vtop b{font:700 20px "Barlow Condensed",sans-serif;color:var(--y)}
+.vbox video{width:100%;aspect-ratio:9/16;background:#000;border-radius:14px;display:block}
+.vend[hidden]{display:none}
+.vend{position:absolute;left:0;right:0;bottom:22%;display:flex;justify-content:center}.vend .go{min-height:52px;font-size:18px;padding:0 28px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.adminlink{background:transparent;border:0;cursor:pointer;color:var(--mute);text-decoration:none;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border-radius:8px;font-size:13px}
+.adminlink:hover{color:var(--ink);background:var(--seat)}
+.adminlink svg{width:13px;height:13px}
+body.adm{overflow:hidden}
+.trainer label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.trainer input{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.tline{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
+.chd{display:flex;justify-content:space-between;align-items:flex-start;gap:6px 10px;flex-wrap:wrap}
+.mb{font-size:13px;font-weight:700;border-radius:99px;padding:4px 10px;white-space:nowrap;margin-top:2px}
+.mb.yes{background:light-dark(#dcf5e6,#11432a);color:light-dark(#11663a,#8ff0b9)}
+.mb.no{background:var(--seat);color:var(--mute)}
+header .mb.no{background:#2a2a2a;color:#bdbdb6}header .mb.yes{background:#11432a;color:#8ff0b9}
+.mbrow{margin-bottom:10px}
+.card.urgent{border-left:5px solid var(--red)}
+.urg{color:var(--red);font-weight:700}header .urg{color:#ff8a7f}
+.chg{margin:10px 0 0;background:light-dark(#fff4c2,#3a3000);color:light-dark(#4d3b00,#ffe680);border-radius:9px;padding:7px 11px;font-size:14px;line-height:1.35}
+header .chg{background:#3a3000;color:#ffe680}
+.q{font-size:15px;font-weight:600}:is(.card,.gm) .q{margin-top:14px}.q span{font-weight:400;color:var(--mute)}header .q{color:#eee}header .q span{color:#aaa}
+/* Kompakte Spielzeilen */
+.gm{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden;position:relative}
+.gm.urgent{border-left:5px solid var(--red)}
+.gh{all:unset;box-sizing:border-box;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) 14px;gap:12px;align-items:center;width:100%;min-height:68px;padding:10px 14px 12px 10px;cursor:pointer;color:var(--ink)}
+.gh:hover{background:light-dark(#fafaf7,#202020)}
+.gh:focus-visible{outline:3px solid var(--y);outline-offset:-3px;border-radius:14px}
+.dt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:50px;height:48px;border-radius:10px;background:#151515;color:var(--y);line-height:1}
+.dt small{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;color:#bdbdb6}.dt b{font:700 17px/1 "Barlow Condensed",sans-serif}
+.gt{display:flex;flex-direction:column;gap:2px}
+.gt b{font:700 19px/1.15 "Barlow Condensed",sans-serif;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.gs{font-size:13px;color:var(--mute)}.gs .t-miss,.gs .t-ok{font-weight:700}
+.tag{background:light-dark(#fff4c2,#3a3000);color:light-dark(#4d3b00,#ffe680);border-radius:5px;padding:1px 6px;font-weight:700;font-size:12px}
+.gl{display:flex;justify-content:space-between;align-items:center;gap:4px 8px;flex-wrap:wrap}
+.gl .mb{margin:0;font-size:12px;padding:2px 9px 2px 2px;display:inline-flex;align-items:center;gap:5px}
+.ini{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 "Barlow Condensed",sans-serif;background:var(--y);color:#151515}
+.mb.no .ini{background:transparent;color:var(--mute);box-shadow:inset 0 0 0 1.5px var(--mute)}
+.chev{width:9px;height:9px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(45deg);margin-top:-5px;transition:transform .2s}
+.gm.open .chev{transform:rotate(-135deg);margin-top:4px}
+.mini{position:absolute;left:0;right:0;bottom:0;height:4px;display:flex;gap:2px;background:var(--seat)}
+.mini i{display:block;height:100%;background:var(--y)}.mini i.alt{background:#e6bf00}
+.gm.urgent .mini{background:light-dark(#f6d3d0,#4a1c18)}
+.gb{border-top:1px solid var(--line);padding:12px 14px 14px}
+.gm.open{border-color:var(--y);box-shadow:0 4px 18px rgba(0,0,0,.08)}
+.gm.urgent.open{border-left-color:var(--red)}
+.pladd{margin-bottom:6px}
+.plrow{display:flex;gap:8px}.plrow input{flex:1}
+.pline{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.pline .act button{min-height:40px;padding:0 12px;font-size:15px}
+.pline b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plform{grid-template-columns:minmax(0,1fr) auto auto}
+.pline b{font:700 19px "Barlow Condensed",sans-serif}
+.plform .plin{flex:1 1 160px;min-height:44px;border:2px solid var(--y);border-radius:10px;padding:0 10px;background:var(--card);color:var(--ink)}
+.editcard{margin:10px 0;border:2px solid var(--y)}
+.edhead{display:flex;flex-direction:column;gap:2px;margin-bottom:2px}.edhead b{font:700 20px "Barlow Condensed",sans-serif}
+.del{background:transparent;color:var(--red);border:1px solid var(--line)}
+.del.sure{background:var(--red);color:#fff;border-color:var(--red)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(140px);background:#111;color:#fff;border-radius:12px;
+ padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;transition:transform .25s,visibility .25s;z-index:9;max-width:92vw;border:1px solid #333;visibility:hidden}
+.toast.show{transform:translateX(-50%);visibility:visible}
+.toast button{background:var(--y);color:#111;min-height:36px;flex:none;white-space:nowrap}
+.foot{font-size:13px;color:var(--mute);text-align:center;margin-top:28px}
+.foot button{min-height:36px;font-size:14px;margin-left:6px}
+.sync{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:middle}
+.sync.busy{background:var(--y)}.sync.err{background:var(--red)}
+@media(max-width:600px){
+ .grid2{grid-template-columns:minmax(0,1fr)}.club span{display:none}.club b{font-size:17px}.av{width:44px;height:44px;font-size:23px}.avl{font-size:12px}.avl b{font-size:17px}.avatar{gap:8px}.hello{font-size:18px}.pkgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.pk{font-size:17px;min-height:48px}
+ header{padding:14px 0 20px}.top{gap:10px}.badge{width:48px;height:48px}
+ .club b{font-size:18px}.club span{font-size:13px}
+ .next{margin-top:16px}.kicker{font-size:13px}
+ .next h1{font-size:28px;margin:2px 0 4px}.meta{font-size:15px;line-height:1.4}
+ .status{margin-top:12px;gap:8px}.status .num{font-size:34px}.status .of{font-size:16px}.pill{font-size:14px;padding:3px 9px}
+ .sbar i{font-size:16px}
+ .dark-act{padding:12px;margin-top:12px}.mine{font-size:15px}
+ main{padding:18px 0 32px}h2{font-size:24px;margin:4px 0 10px}
+ .card{padding:14px}.card h3{font-size:21px}.sub,.line2{font-size:14px}.chip{font-size:13px}.hint{font-size:13px}
+ .act{gap:8px}.act>button{padding:0 12px}.step button{width:38px}.step output{min-width:30px;font-size:20px}summary{font-size:20px}
+ .toast{font-size:15px;bottom:12px}
+ .adm-top .wrap{gap:8px;min-height:56px}.adm-top h2{font-size:21px}.adm-back{font-size:14px}.adm-out{min-height:38px;padding:0 10px;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){.chev{transition:none}.sbar i,.toast,.tip{transition:none}.avatar.empty .av,.picker.sheet .pbox{animation:none}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <img class="badge" width="60" height="60" alt="Vereinslogo FC Hitzhofen-Oberzell" src="data:image/webp;base64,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">
+   <div class="club"><b>B-Jugend · FC Hitzhofen-Oberzell</b><span>Fahrten zu Auswärtsspielen</span></div>
+   <div id="whoSlot"></div>
+  </div>
+  <section class="next" id="next" aria-live="polite"><p class="meta">Spiele werden geladen …</p></section>
+ </div>
+</header>
+<main class="wrap">
+ <h2>Weitere Auswärtsspiele</h2>
+ <div id="list"></div>
+ <details class="past"><summary id="pastSum">Vergangene Spiele</summary><div id="past"></div></details>
+ <p class="foot" id="foot"></p>
+</main>
+<section class="admin trainer" id="admin" hidden aria-labelledby="admT">
+ <div class="adm-top"><div class="wrap"><a class="adm-back" href="#">← Zur Übersicht</a><h2 id="admT">Adminbereich</h2><button type="button" class="ghost adm-out" id="logout" hidden>Abmelden</button></div></div>
+ <div class="wrap adm-body">
+  <div id="lockBox" class="card">
+   <form id="pinForm">
+    <label for="pin">Admin-PIN</label><input id="pin" type="password" inputmode="numeric" autocomplete="off" required>
+    <div class="act"><button class="go" type="submit">Entsperren</button></div>
+   </form>
+  </div>
+  <div id="tools" hidden>
+   <h3 class="adm-h">Neues Spiel anlegen</h3>
+   <div class="card">
+    <form id="addForm">
+     <label for="fOpp">Gegner / Spielort</label><input id="fOpp" required placeholder="z. B. SV Kösching">
+     <div class="grid2">
+      <div><label for="fDate">Datum</label><input id="fDate" type="date" required></div>
+      <div><label for="fNeed">Benötigte Plätze</label><input id="fNeed" type="number" min="1" max="40" value="16" required></div>
+      <div><label for="fKick">Anstoß</label><input id="fKick" type="time" value="14:00" required></div>
+      <div><label for="fDep">Abfahrt</label><input id="fDep" type="time" value="12:30" required></div>
+     </div>
+     <label for="fMeet">Treffpunkt</label><input id="fMeet" value="Sportplatz Hitzhofen">
+     <div class="act"><button class="go" type="submit">Spiel anlegen</button></div>
+    </form>
+   </div>
+   <h3 class="adm-h">Bestehende Spiele</h3>
+   <div id="tlist"></div>
+   <h3 class="adm-h">Spieler für die Elternauswahl</h3>
+   <div class="card">
+    <form id="plAdd" class="pladd">
+     <label for="plNew">Neuer Spieler</label>
+     <div class="plrow"><input id="plNew" maxlength="30" autocomplete="off" placeholder="z. B. Leon" required><button class="go" type="submit">Hinzufügen</button></div>
+    </form>
+    <div id="plist"></div>
+   </div>
+   <p class="hint">Spiele und Spielernamen lassen sich auch direkt im Google Sheet bearbeiten.</p>
+  </div>
+ </div>
+</section>
+<div class="vmodal" id="vmodal" hidden role="dialog" aria-modal="true" aria-label="Anleitung in einer Minute">
+ <div class="vbox">
+  <div class="vtop"><b>So funktioniert's · 1 Minute</b><button type="button" class="pclose" id="vclose" aria-label="Video schließen">×</button></div>
+  <video id="vid" src="anleitung.mp4?v=2" poster="anleitung.jpg?v=2" controls playsinline preload="none"></video>
+  <div class="vend" id="vend" hidden><button type="button" class="go" id="vgo">Los geht's</button></div>
+ </div>
+</div>
+<div class="picker" id="picker" hidden></div>
+<div class="tip" id="tip" role="tooltip" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status"><span id="toastMsg"></span><button id="toastUndo" type="button">Rückgängig</button></div>
+
+<script>
+{
+/* ======= Nach der Einrichtung hier die Web-App-URL des Apps Scripts eintragen ======= */
+const API_URL = "https://script.google.com/macros/s/AKfycbz7DIgy9wggIQpu0LzvlsbQdYmBHFIvXt4zuzsVS-fvgqeRTJ2bV4ajltTQrA0kH5wg-g/exec";
+/* Ohne URL läuft die Seite nur als Vorschau: Daten bleiben im eigenen Browser, nichts wird geteilt. */
+
+const LOCAL = !API_URL;
+const START = {players:["Joy","Julian","Julius","Luca","Mathias","Moritz","Noah","Sima","Simon","Theo","Beni","Bruno","Denis","Felix","Jakob Müller","Jakob Strobl","Jan","Jonathan"], games: []};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {
+ get(k, s){ try { return JSON.parse((s ? sessionStorage : localStorage).getItem("fcho-" + k)); } catch (e) { return null; } },
+ set(k, v, s){ try { (s ? sessionStorage : localStorage).setItem("fcho-" + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+let D = store.get(LOCAL ? "lokal" : "daten") || (LOCAL ? JSON.parse(JSON.stringify(START)) : null);
+let me = store.get("me") || "";
+let pin = store.get("pin", true) || "";
+let loadErr = "", busy = 0, undoFn = null, tt = null;
+const draft = {}, expanded = new Set();
+let editId = null, plEdit = null;
+
+const today = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+const dOf = g => new Date(g.date + "T00:00:00");
+const days = g => Math.round((dOf(g) - today()) / 864e5);
+const fmt = g => dOf(g).toLocaleDateString("de-DE", {weekday:"long", day:"2-digit", month:"2-digit", year:"numeric"});
+const fmtS = g => dOf(g).toLocaleDateString("de-DE", {weekday:"short", day:"2-digit", month:"2-digit"});
+const when = g => { const d = days(g); return d === 0 ? "Heute" : d === 1 ? "Morgen" : d < 8 ? "In " + d + " Tagen" : fmtS(g); };
+const sum = g => Object.values(g.off).reduce((a, b) => a + b, 0);
+const pl = n => n === 1 ? "Platz" : "Plätze";
+const plD = n => n === 1 ? "Platz" : "Plätzen";
+
+/* ---------- Server ---------- */
+async function load(){
+ if (LOCAL) { render(); return; }
+ setSync("busy");
+ try {
+  const r = await fetch(API_URL, {cache: "no-store"});
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  if (!busy) { D = j; store.set("daten", D); }
+  loadErr = ""; setSync("");
+ } catch (e) { loadErr = "Daten konnten nicht geladen werden."; setSync("err"); }
+ render();
+}
+
+function applyLocal(d, q){
+ const g = d.games.find(x => x.id === q.id);
+ if (q.action === "angebot" && g) { if (q.seats > 0) g.off[q.player] = q.seats; else delete g.off[q.player]; }
+ if (q.action === "bedarf" && g) g.need = q.need;
+ if (q.action === "spielAendern" && g) { const note = changeNote(g, q.game); Object.assign(g, q.game); if (note) { g.note = note; g.changed = new Date().toISOString(); } }
+ if (q.action === "spielLoeschen") d.games = d.games.filter(x => x.id !== q.id);
+ if (q.action === "spielerNeu") d.players.push(q.name);
+ if (q.action === "spielerUmbenennen") {
+  if (d === D && me === q.alt) { me = q.neu; store.set("me", me); }
+  d.players = d.players.map(p => p === q.alt ? q.neu : p);
+  d.games.forEach(x => { if (q.alt in x.off) { x.off[q.neu] = x.off[q.alt]; delete x.off[q.alt]; } });
+ }
+ if (q.action === "spielerLoeschen") { d.players = d.players.filter(p => p !== q.name); d.games.forEach(x => { if (days(x) >= 0) delete x.off[q.name]; }); }
+ if (q.action === "spielNeu") d.games.push(Object.assign({id: "neu" + Date.now(), off: {}}, q.game));
+}
+
+async function send(q, okMsg, undoQ){
+ const before = JSON.stringify(D);
+ applyLocal(D, q); render();
+ const undo = undoQ ? () => send(undoQ, "Rückgängig gemacht") : null;
+ if (LOCAL) { store.set("lokal", D); toast(okMsg, undo); return true; }
+ busy++; setSync("busy");
+ try {
+  const r = await fetch(API_URL, {method: "POST", body: JSON.stringify(Object.assign({pin}, q))});
+  const j = await r.json();
+  if (j.error) throw new Error(j.error);
+  if (j.games) { D = j; store.set("daten", D); }
+  setSync(""); toast(okMsg, undo); return true;
+ } catch (e) {
+  D = JSON.parse(before); setSync("err");
+  if (/PIN/.test(e.message || "")) { pin = ""; store.set("pin", "", true); }
+  toast("Nicht gespeichert: " + (e.message || "keine Verbindung") + ". Bitte nochmal versuchen.");
+  return false;
+ } finally { busy--; render(); }
+}
+
+function setSync(s){ const el = document.querySelector(".sync"); if (el) el.className = "sync" + (s ? " " + s : ""); }
+
+/* ---------- Darstellung ---------- */
+function stateTxt(g){ const m = g.need - sum(g); return m > 0 ? `<span class="t-miss">Es fehlen noch ${m} ${pl(m)}</span>` : `<span class="t-ok ok-mark">Fahrt gesichert${m < 0 ? " · +" + (-m) + " Reserve" : ""}</span>`; }
+
+function drivers(g){
+ const e = Object.entries(g.off);
+ return e.length ? `<div class="drivers">${e.map(([n, s]) => `<span class="chip">${esc(n)} <b>${s}</b></span>`).join("")}</div>` : `<p class="hint">Noch niemand eingetragen.</p>`;
+}
+
+function controls(g, hero){
+ if (!me) return `<div class="act"><button class="go needpick" type="button" data-open-picker>Zuerst auswählen: Von wem bist du Elternteil?</button></div>${hero && store.get("vidSeen") ? `<div class="act"><button type="button" class="vlink" data-video><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Neu hier? So funktioniert's in 1 Minute</button></div>` : ""}`;
+ const mine = g.off[me], v = draft[g.id] ?? mine ?? 4;
+ if (!hero && !expanded.has(g.id))
+  return `<div class="act"><button class="${mine || g.need - sum(g) <= 0 ? "ghost" : "go"}" type="button" data-a="expand" data-g="${g.id}">${mine ? "Ändern" : g.need - sum(g) <= 0 ? "Trotzdem Plätze anbieten" : "Wir fahren mit …"}</button></div>`;
+ const q = `<div class="q">Wie viele Spieler könnt ihr mitnehmen? <span>(${esc(me)} mitgezählt)</span></div>`;
+ const step = `<span class="step" role="group" aria-label="Anzahl Spieler"><button type="button" data-a="dec" data-g="${g.id}" aria-label="Weniger">−</button><output>${v}</output><button type="button" data-a="inc" data-g="${g.id}" aria-label="Mehr">+</button></span>`;
+ const close = hero ? "" : `<button class="ghost" type="button" data-a="collapse" data-g="${g.id}">${mine ? "Fertig" : "Abbrechen"}</button>`;
+ if (mine) {
+  const changed = draft[g.id] != null && draft[g.id] !== mine;
+  return `${q}<div class="act">${step}${changed ? `<button class="go" type="button" data-a="set" data-g="${g.id}">Auf ${v} ändern</button>` : ""}<button class="ghost" type="button" data-a="del" data-g="${g.id}">Doch nicht</button>${changed ? "" : close}</div>`;
+ }
+ return `${q}<div class="act">${step}<button class="go" type="button" data-a="set" data-g="${g.id}">Wir fahren mit ${v} ${plD(v)}</button>${close}</div>`;
+}
+
+/* Abzeichen „Ihr fahrt mit …“ / „Noch nicht eingetragen“, Dringend, Änderungshinweis */
+const myBadge = g => !me ? "" : g.off[me] ? `<span class="mb yes">Ihr fahrt mit ${g.off[me]}</span>` : `<span class="mb no">Ihr seid noch nicht eingetragen</span>`;
+const urgent = g => days(g) >= 0 && days(g) <= 7 && g.need - sum(g) > 0;
+const inDays = g => { const d = days(g); return d === 0 ? "heute" : d === 1 ? "morgen" : "in " + d + " Tagen"; };
+const recentChange = g => g.note && g.changed && Date.now() - Date.parse(g.changed) < 2 * 864e5;
+const chg = g => recentChange(g) ? `<div class="chg"><b>Geändert:</b> ${esc(g.note)}</div>` : "";
+function changeNote(o, n){
+ const p = [];
+ if (n.date !== o.date) p.push("Datum jetzt " + fmtS(n));
+ if (n.kick !== o.kick) p.push("Anstoß jetzt " + n.kick);
+ if (n.dep !== o.dep) p.push("Abfahrt jetzt " + n.dep);
+ if ((n.meet || "") !== (o.meet || "")) p.push("Treffpunkt jetzt " + (n.meet || "–"));
+ if (n.opp !== o.opp) p.push("Spielort jetzt " + n.opp);
+ if (+n.need !== +o.need) p.push("jetzt " + n.need + " Plätze benötigt");
+ return p.join(" · ");
+}
+
+function editForm(g){
+ return `<form class="card editcard" id="editForm" data-g="${g.id}">
+  <div class="edhead"><b>Spiel bearbeiten</b>${sum(g) ? `<span class="sub">${sum(g)} Plätze bereits angeboten – Einträge bleiben erhalten</span>` : ""}</div>
+  <label for="eOpp">Gegner / Spielort</label><input id="eOpp" required value="${esc(g.opp)}">
+  <div class="grid2">
+   <div><label for="eDate">Datum</label><input id="eDate" type="date" required value="${esc(g.date)}"></div>
+   <div><label for="eNeed">Benötigte Plätze</label><input id="eNeed" type="number" min="1" max="40" required value="${g.need}"></div>
+   <div><label for="eKick">Anstoß</label><input id="eKick" type="time" required value="${esc(g.kick)}"></div>
+   <div><label for="eDep">Abfahrt</label><input id="eDep" type="time" required value="${esc(g.dep)}"></div>
+  </div>
+  <label for="eMeet">Treffpunkt</label><input id="eMeet" value="${esc(g.meet)}">
+  <div class="act"><button class="go" type="submit">Änderungen speichern</button><button class="ghost" type="button" data-a="editCancel" data-g="${g.id}">Abbrechen</button></div>
+ </form>`;
+}
+
+function card(g, upcoming){
+ const tot = sum(g), m = g.need - tot, u = upcoming && urgent(g), isOpen = expanded.has(g.id), mine = g.off[me];
+ const wd = dOf(g).toLocaleDateString("de-DE", {weekday: "short"}).replace(".", "");
+ const dm = dOf(g).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"});
+ const status = `${u ? `<span class="urg">Dringend</span> · ` : ""}${tot}/${g.need} · ${m > 0 ? `<span class="t-miss">fehlen ${m}</span>` : `<span class="t-ok ok-mark">Fahrt gesichert${m < 0 ? " · +" + (-m) : ""}</span>`}${upcoming && recentChange(g) ? ` <span class="tag">Geändert</span>` : ""}`;
+ const badge = upcoming && me ? (mine ? `<span class="mb yes" title="${esc(me)}: ihr fahrt mit ${mine} ${plD(mine)}"><span class="ini">${esc(initial(me))}</span>${mine} ${pl(mine)}</span>` : `<span class="mb no" title="${esc(me)}: ihr habt euch noch nicht eingetragen"><span class="ini">${esc(initial(me))}</span>kein Eintrag</span>`) : "";
+ const total = Math.max(g.need, tot, 1);
+ const mini = Object.entries(g.off).map(([p, s], i) => `<i class="${i % 2 ? "alt" : ""}" style="width:${s / total * 100}%"></i>`).join("");
+ return `<article class="gm${u ? " urgent" : ""}${isOpen ? " open" : ""}">
+ <button type="button" class="gh" data-a="toggle" data-g="${g.id}" aria-expanded="${isOpen}">
+  <span class="dt"><small>${wd}</small><b>${dm}</b></span>
+  <span class="gt"><b>${esc(g.opp)}</b><span class="gl"><span class="gs">${status}</span>${badge}</span></span>
+  <span class="chev" aria-hidden="true"></span>
+  ${isOpen ? "" : `<span class="mini" aria-hidden="true">${mini}</span>`}
+ </button>
+ ${isOpen ? `<div class="gb">
+  <div class="sub">${upcoming ? inDays(g).replace(/^./, c => c.toUpperCase()) + " · " : ""}Anstoß ${esc(g.kick)} · Abfahrt ${esc(g.dep)}${g.meet ? " · " + esc(g.meet) : ""}</div>
+  ${upcoming ? chg(g) : ""}
+  <div class="line2"><span><b>${tot}</b> von ${g.need} Plätzen</span>${stateTxt(g)}</div>
+  ${viz(g)}
+  ${upcoming ? controls(g, true) : ""}
+ </div>` : ""}
+</article>`;
+}
+
+
+/* ---------- Platz-Balken beim nächsten Spiel ---------- */
+function viz(n){
+ const tot = sum(n), m = n.need - tot;
+ let segs = Object.entries(n.off).map(([p, s], i) => `<i class="${i % 2 ? "alt" : ""}${p === me ? " me" : ""}" style="flex:${s} 1 0" tabindex="0" data-name="${esc(p)}" data-n="${s}" aria-label="${esc(p)}: ${s} ${pl(s)}">${s}</i>`).join("");
+ if (m > 0) segs += `<i class="open" style="flex:${m} 1 0" tabindex="0" data-open="1" data-n="${m}" aria-label="Noch offen: ${m} ${pl(m)}">${m} offen</i>`;
+ return `<div class="sbar" role="img" aria-label="${tot} von ${n.need} Plätzen">${segs}</div><div class="scale"><span>0</span><span>${n.need} benötigt${m < 0 ? " · +" + (-m) + " Reserve" : ""}</span></div>`;
+}
+
+/* ---------- Infokärtchen über dem Balken (Maus: darüberfahren, Handy: antippen) ---------- */
+let tipEl = null, tipAt = 0;
+function showTip(seg){
+ const t = $("tip"), n = +seg.dataset.n, open = !!seg.dataset.open, name = seg.dataset.name || "";
+ const dots = `<span class="td">${Array.from({length: Math.min(n, 12)}, () => "<b></b>").join("")}</span>`;
+ t.className = "tip" + (open ? " open" : "");
+ t.innerHTML = open
+  ? `<div class="tn">Noch offen</div><div class="ts">${dots}${n} ${pl(n)} fehlen</div>`
+  : `<div class="tn">${name}${seg.dataset.name === esc(me) ? `<span class="you">ihr</span>` : ""}</div><div class="ts">${dots}${n} ${pl(n)}</div>`;
+ document.querySelectorAll(".sbar i.tipped").forEach(x => x.classList.remove("tipped"));
+ seg.classList.add("tipped"); tipEl = seg;
+ const r = seg.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight, vw = document.documentElement.clientWidth;
+ const cx = r.left + r.width / 2, left = Math.min(Math.max(8, cx - w / 2), vw - w - 8);
+ t.style.left = left + "px"; t.style.top = Math.max(8, r.top - h - 10) + "px";
+ t.style.setProperty("--ax", Math.min(Math.max(14, cx - left), w - 14) + "px");
+ t.classList.add("show"); t.setAttribute("aria-hidden", "false"); tipAt = Date.now();
+}
+function hideTip(){
+ if (!tipEl) return; tipEl.classList.remove("tipped"); tipEl = null;
+ $("tip").classList.remove("show"); $("tip").setAttribute("aria-hidden", "true");
+}
+document.addEventListener("pointerover", e => { if (e.pointerType !== "mouse") return; const seg = e.target.closest(".sbar i"); if (seg && seg !== tipEl) showTip(seg); });
+document.addEventListener("pointerout", e => { if (e.pointerType !== "mouse") return; const seg = e.target.closest(".sbar i"); if (seg && !seg.contains(e.relatedTarget)) hideTip(); });
+document.addEventListener("focusin", e => { const seg = e.target.closest(".sbar i"); if (seg) showTip(seg); });
+document.addEventListener("focusout", e => { if (e.target.closest(".sbar i")) hideTip(); });
+window.addEventListener("scroll", hideTip, {passive: true});
+window.addEventListener("resize", hideTip);
+
+/* ---------- Auswahl "Du bist Elternteil von": Profil-Kreis oben rechts + Auswahlblatt ---------- */
+const initial = p => p.trim().charAt(0).toUpperCase();
+const grid = () => `<div class="pkgrid">${(D ? D.players : []).map(p => `<button type="button" class="pk${p === me ? " on" : ""}" data-pick="${esc(p)}">${esc(p)}</button>`).join("")}</div>`;
+
+function renderWho(){
+ $("whoSlot").innerHTML = `<button type="button" class="avatar${me ? "" : " empty"}" data-open-picker aria-label="${me ? "Elternteil von " + esc(me) + " – ändern" : "Auswählen, von wem du Elternteil bist"}"><span class="av">${me ? esc(initial(me)) : "?"}</span><span class="avl">${me ? `Eltern von<b>${esc(me)}</b>` : `Wer bist du?<b>Hier tippen</b>`}</span></button>`;
+}
+const vidCard = () => !store.get("vidSeen") ? `<div class="vhint"><img src="anleitung.jpg?v=2" alt=""><div class="vt"><b>Neu hier?</b><span>Die App in einer Minute erklärt – mit Ton.</span><div class="act"><button type="button" class="go" data-video><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Video ansehen</button><button type="button" class="ghost" data-vid-dismiss>Später</button></div></div></div>` : "";
+const heroTop = () => me ? `<p class="hello">Hallo, Eltern von <b>${esc(me)}</b>!</p>` : "";
+
+function openPicker(){
+ const pk = $("picker");
+ pk.className = "picker sheet";
+ pk.innerHTML = `<div class="pbox" role="dialog" aria-modal="true" aria-labelledby="pkT"><div class="grab"></div><div class="phead"><div><h2 id="pkT">Von wem bist du Elternteil?</h2><p>Tippe auf den Namen deines Kindes – das Handy merkt es sich.</p></div><button type="button" class="pclose" data-close-picker aria-label="Schließen">×</button></div>${grid()}</div>`;
+ pk.hidden = false; document.body.style.overflow = "hidden";
+ const first = pk.querySelector(".pk.on") || pk.querySelector(".pk"); if (first) first.focus({preventScroll: true});
+}
+function closePicker(){ const pk = $("picker"); if (pk.hidden) return; pk.hidden = true; document.body.style.overflow = ""; }
+function pick(p){
+ me = p; store.set("me", me); for (const k in draft) delete draft[k];
+ closePicker(); render(); toast(`Du trägst jetzt für ${p} ein`);
+}
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePicker(); });
+
+function render(){
+ hideTip();
+ if (D && me && !D.players.includes(me)) { me = ""; store.set("me", ""); }
+ renderWho();
+ if (!D) {
+  $("next").innerHTML = `<p class="meta">${loadErr ? esc(loadErr) + ` <button class="ghost" type="button" id="retry">Nochmal laden</button>` : "Spiele werden geladen …"}</p>`;
+  $("list").innerHTML = ""; renderFoot(); return;
+ }
+ const sorted = [...D.games].sort((a, b) => a.date.localeCompare(b.date));
+ const up = sorted.filter(g => days(g) >= 0), past = sorted.filter(g => days(g) < 0).reverse();
+ const n = up[0];
+ if (n) {
+  const tot = sum(n);
+  const m = n.need - tot;
+  $("next").innerHTML = `${vidCard()}${heroTop()}<div class="kicker">Nächstes Auswärtsspiel · ${when(n)}${urgent(n) ? ` · <span class="urg">Dringend</span>` : ""}</div>
+  <h1>${esc(n.opp)}</h1>
+  <div class="meta">${fmt(n)} · Anstoß <b>${esc(n.kick)}</b> · Abfahrt <b>${esc(n.dep)}</b>${n.meet ? " · " + esc(n.meet) : ""}</div>
+  ${chg(n)}
+  <div class="status"><span class="num">${tot}</span><span class="of">von ${n.need} Plätzen</span><span class="pill ${m > 0 ? "miss" : "ok"}">${m > 0 ? "Es fehlen " + m : "✓ Fahrt gesichert"}</span></div>
+  ${viz(n)}
+  <div class="dark-act">${me ? `<div class="mbrow">${myBadge(n)}</div>` : ""}${controls(n, true)}</div>`;
+ } else $("next").innerHTML = `${vidCard()}${heroTop()}<h1 style="color:#fff;margin-top:8px">Gerade keine Auswärtsspiele geplant.</h1><p class="meta">Neue Spiele tragen die Trainer im Adminbereich ein.</p>`;
+ $("list").innerHTML = up.slice(1).map(g => card(g, true)).join("") || `<p class="sub">Keine weiteren Spiele eingetragen.</p>`;
+ $("pastSum").textContent = `Vergangene Spiele (${past.length})`;
+ $("past").innerHTML = past.map(g => card(g, false)).join("") || `<p class="sub">Noch keine.</p>`;
+ const upIds = new Set(D.games.filter(x => days(x) >= 0).map(x => x.id));
+ $("plist").innerHTML = D.players.map(p => {
+  const n = D.games.filter(x => upIds.has(x.id) && x.off[p]).length;
+  if (p === plEdit) return `<form class="pline plform" data-p="${esc(p)}"><input class="plin" maxlength="30" value="${esc(p)}" aria-label="Neuer Name für ${esc(p)}" required><button class="go" type="submit">Speichern</button><button class="ghost" type="button" data-pl="cancel">Abbrechen</button></form>`;
+  return `<div class="pline"><div><b>${esc(p)}</b><div class="sub">${n ? `fährt ${n}× mit` : "noch kein Eintrag"}</div></div>
+   <div class="act" style="margin:0"><button class="ghost" type="button" data-pl="edit" data-p="${esc(p)}">Umbenennen</button><button class="del" type="button" data-pl="rm" data-p="${esc(p)}">Löschen</button></div></div>`;
+ }).join("") || `<p class="sub">Noch keine Spieler angelegt.</p>`;
+ $("lockBox").hidden = !!pin; $("tools").hidden = !pin; $("logout").hidden = !pin;
+ $("tlist").innerHTML = sorted.map(g => g.id === editId ? editForm(g) : `<div class="tline"><div><b>${esc(g.opp)}</b><div class="sub">${fmtS(g)} · Abfahrt ${esc(g.dep)} · ${sum(g)}/${g.need} Plätze</div></div>
+  <div class="act" style="margin:0"><button class="ghost" type="button" data-a="edit" data-g="${g.id}">Bearbeiten</button><button class="del" type="button" data-a="rm" data-g="${g.id}">Löschen</button></div></div>`).join("");
+ renderFoot();
+}
+
+function renderFoot(){
+ $("foot").innerHTML = LOCAL
+  ? `Vorschau – noch nicht mit dem Google Sheet verbunden. Einträge bleiben nur in diesem Browser.<br><button type="button" class="adminlink" data-video><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Anleitung (1 Min.)</button><a class="adminlink" href="#admin"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Admin</a>`
+  : `<span class="sync"></span>FC Hitzhofen-Oberzell · B-Jugend${D && D.stand ? " · Stand " + new Date(D.stand).toLocaleTimeString("de-DE", {hour: "2-digit", minute: "2-digit"}) : ""}<br><button type="button" class="adminlink" data-video><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="currentColor"/></svg>Anleitung (1 Min.)</button><a class="adminlink" href="#admin"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Admin</a>`;
+}
+
+function toast(msg, undo){
+ undoFn = undo || null; $("toastMsg").textContent = msg; $("toastUndo").style.display = undo ? "" : "none";
+ $("toast").classList.add("show"); clearTimeout(tt); tt = setTimeout(() => $("toast").classList.remove("show"), 5000);
+}
+
+
+/* ---------- Ereignisse ---------- */
+document.addEventListener("click", async e => {
+ const t = e.target;
+ if (t.closest("[data-video]")) { openVideo(); return; }
+ if (t.closest("[data-vid-dismiss]")) { store.set("vidSeen", true); render(); return; }
+ if (t.closest("[data-pick]")) { pick(t.closest("[data-pick]").dataset.pick); return; }
+ if (t.closest("[data-open-picker]")) { openPicker(); return; }
+ if (t.closest("[data-close-picker]") || t.id === "picker") { closePicker(); return; }
+ const seg = e.target.closest(".sbar i"); if (seg) { if (tipEl === seg && Date.now() - tipAt > 500) hideTip(); else showTip(seg); return; } hideTip();
+ if (e.target.id === "retry") { load(); return; }
+ const b = e.target.closest("button[data-a]"); if (!b || !D) return;
+ const g = D.games.find(x => x.id === b.dataset.g); if (!g) return;
+ const a = b.dataset.a, mine = g.off[me], cur = draft[g.id] ?? mine ?? 4;
+ if (a === "inc") { draft[g.id] = Math.min(9, cur + 1); render(); }
+ if (a === "dec") { draft[g.id] = Math.max(1, cur - 1); render(); }
+ if (a === "set") { delete draft[g.id]; expanded.delete(g.id);
+  send({action: "angebot", id: g.id, player: me, seats: cur}, `Eingetragen: ${cur} ${pl(cur)} für ${g.opp}`, {action: "angebot", id: g.id, player: me, seats: mine || 0}); }
+ if (a === "del") { delete draft[g.id]; expanded.delete(g.id);
+  send({action: "angebot", id: g.id, player: me, seats: 0}, "Ausgetragen", {action: "angebot", id: g.id, player: me, seats: mine}); }
+ if (a === "toggle") { expanded.has(g.id) ? expanded.delete(g.id) : expanded.add(g.id); delete draft[g.id]; render(); if (expanded.has(g.id)) { const el = document.querySelector(`[data-a=toggle][data-g="${g.id}"]`); if (el) el.closest(".gm").scrollIntoView({block: "nearest", behavior: "smooth"}); } }
+ if (a === "expand") { expanded.add(g.id); render(); }
+ if (a === "collapse") { expanded.delete(g.id); delete draft[g.id]; render(); }
+ if (a === "edit") { editId = g.id; render(); const f = $("editForm"); if (f) { f.scrollIntoView({block: "nearest"}); f.querySelector("input").focus({preventScroll: true}); } }
+ if (a === "editCancel") { editId = null; render(); }
+ if (a === "rm") {
+  if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "Wirklich löschen?"; setTimeout(() => { b.classList.remove("sure"); b.textContent = "Löschen"; }, 4000); return; }
+  send({action: "spielLoeschen", id: g.id}, "Spiel gelöscht");
+ }
+
+});
+
+$("toastUndo").addEventListener("click", () => { $("toast").classList.remove("show"); const f = undoFn; undoFn = null; if (f) f(); });
+
+function openVideo(){
+ hideTip(); closePicker();
+ const m = $("vmodal"), v = $("vid"); m.hidden = false; $("vend").hidden = true; document.body.style.overflow = "hidden";
+ try { v.currentTime = 0; const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {}
+}
+function closeVideo(){
+ const m = $("vmodal"); if (m.hidden) return;
+ try { $("vid").pause(); } catch (e) {}
+ m.hidden = true; document.body.style.overflow = "";
+ if (location.hash === "#anleitung") history.replaceState(null, "", location.pathname + location.search);
+ store.set("vidSeen", true); render();
+ if (!me) openPicker();
+}
+$("vclose").addEventListener("click", closeVideo);
+$("vgo").addEventListener("click", closeVideo);
+$("vmodal").addEventListener("click", e => { if (e.target.id === "vmodal") closeVideo(); });
+$("vid").addEventListener("ended", () => { $("vend").hidden = false; store.set("vidSeen", true); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeVideo(); });
+function route(){
+ if (location.hash === "#anleitung") { openVideo(); return; }
+ const on = location.hash === "#admin";
+ $("admin").hidden = !on; document.body.classList.toggle("adm", on);
+ if (on) { hideTip(); closePicker(); $("admin").scrollTop = 0; if (!pin) setTimeout(() => $("pin").focus(), 50); }
+}
+window.addEventListener("hashchange", route);
+$("logout").addEventListener("click", () => { pin = ""; store.set("pin", "", true); editId = null; render(); toast("Abgemeldet"); });
+$("pinForm").addEventListener("submit", async e => {
+ e.preventDefault(); const p = $("pin").value.trim(); if (!p) return;
+ if (LOCAL) { pin = p; store.set("pin", p, true); render(); toast("Adminbereich entsperrt (Vorschau)"); return; }
+ try {
+  const r = await fetch(API_URL, {method: "POST", body: JSON.stringify({action: "pin", pin: p})});
+  const j = await r.json(); if (j.error) throw new Error(j.error);
+  pin = p; store.set("pin", p, true); $("pin").value = ""; render(); toast("Adminbereich entsperrt");
+ } catch (err) { toast(err.message || "Keine Verbindung"); }
+});
+
+document.addEventListener("submit", async e => {
+ if (e.target.id !== "editForm") return;
+ e.preventDefault();
+ const id = e.target.dataset.g, game = {opp: $("eOpp").value.trim(), date: $("eDate").value, kick: $("eKick").value, dep: $("eDep").value, meet: $("eMeet").value.trim(), need: Math.max(1, +$("eNeed").value || 16)};
+ editId = null;
+ if (!(await send({action: "spielAendern", id, game}, `Gespeichert: ${game.opp}`))) { editId = id; render(); }
+});
+function plCheck(name, except){
+ name = name.replace(/\s+/g, " ").trim();
+ if (!name) return [null, "Bitte einen Namen eingeben"];
+ if (D.players.some(p => p !== except && p.toLowerCase() === name.toLowerCase())) return [null, `„${name}“ gibt es schon`];
+ return [name, ""];
+}
+$("plAdd").addEventListener("submit", async e => {
+ e.preventDefault();
+ const [name, err] = plCheck($("plNew").value); if (err) { toast(err); return; }
+ if (await send({action: "spielerNeu", name}, `${name} hinzugefügt`)) $("plNew").value = "";
+});
+document.addEventListener("submit", async e => {
+ const f = e.target.closest(".plform"); if (!f) return;
+ e.preventDefault();
+ const alt = f.dataset.p, [neu, err] = plCheck(f.querySelector(".plin").value, alt);
+ if (err) { toast(err); return; }
+ plEdit = null;
+ if (neu === alt) { render(); return; }
+ if (await send({action: "spielerUmbenennen", alt, neu}, `${alt} heißt jetzt ${neu}`)) { if (me === alt) { me = neu; store.set("me", me); render(); } }
+});
+document.addEventListener("click", e => {
+ const b = e.target.closest("button[data-pl]"); if (!b) return;
+ const a = b.dataset.pl, p = b.dataset.p;
+ if (a === "edit") { plEdit = p; render(); const i = document.querySelector(".plin"); if (i) { i.focus(); i.select(); } }
+ if (a === "cancel") { plEdit = null; render(); }
+ if (a === "rm") {
+  const n = D.games.filter(x => days(x) >= 0 && x.off[p]).length;
+  if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = n ? `Löschen + ${n} ${n === 1 ? "Eintrag" : "Einträge"}?` : "Wirklich löschen?"; setTimeout(() => { if (b.isConnected) { b.classList.remove("sure"); b.textContent = "Löschen"; } }, 4000); return; }
+  send({action: "spielerLoeschen", name: p}, n ? `${p} gelöscht, Plätze bei ${n} ${n === 1 ? "Spiel" : "Spielen"} wieder offen` : `${p} gelöscht`);
+ }
+});
+$("addForm").addEventListener("submit", async e => {
+ e.preventDefault();
+ const game = {opp: $("fOpp").value.trim(), date: $("fDate").value, kick: $("fKick").value, dep: $("fDep").value, meet: $("fMeet").value.trim(), need: +$("fNeed").value || 16};
+ if (await send({action: "spielNeu", game}, "Spiel angelegt")) { e.target.reset(); $("fNeed").value = 16; $("fMeet").value = "Sportplatz Hitzhofen"; }
+});
+
+if (!LOCAL) {
+ setInterval(() => { if (document.visibilityState === "visible" && !busy && !editId && !plEdit) load(); }, 60000);
+ document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !busy && !editId && !plEdit) load(); });
+}
+render();
+route();
+load();
+}
+</script>
+</body>
+</html>
